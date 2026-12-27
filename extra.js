@@ -20,7 +20,9 @@ let view={x:0,y:0,w:360};
 function zoom(f,cx=view.x+view.w/2,cy=view.y+view.w/4){const w=Math.min(360,Math.max(12,view.w*f)),k=w/view.w;view={w,x:cx-(cx-view.x)*k,y:cy-(cy-view.y)*k};drawMap()}
 function drawMap(){const b=$('mb').value,list=b=='all'?S.garden:inBlock(+b);view.x=Math.max(0,Math.min(360-view.w,view.x));view.y=Math.max(0,Math.min(180-view.w/2,view.y));
  $('map').setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.w/2}`);
- $('dots').innerHTML=list.map(f=>`<circle data-i="${S.garden.indexOf(f)}" cx="${f.x}" cy="${f.y}" r="${view.w/70}" fill="${P[f.p][f.r?3:2]}" stroke="${f.r?'#f0b400':'#17352b'}" stroke-width="${view.w/(f.r?150:350)}"/>`).join('');
+ // Plants keep a steady on-screen size; southern ones are drawn last so they sit in front
+ const w=view.w/13,ht=w*1.1;
+ $('dots').innerHTML=[...list].sort((a,b)=>a.y-b.y).map(f=>`<g data-i="${S.garden.indexOf(f)}">`+art(f.p,f.g,pot(f.t,S.blocks.find(x=>x.id==f.b).mods),f.r).replace('<svg ',`<svg x="${f.x-w/2}" y="${f.y-ht}" width="${w}" height="${ht}" `)+'</g>').join('');
  const found=[...new Set(list.map(f=>f.p))];$('found').textContent=found.length+' of '+P.length+' species found'+(found.length?': '+found.map(i=>P[i][0]).join(', '):'')}
 function summary(id){const b=S.blocks.find(x=>x.id==id),l=inBlock(id);return `<h2>${esc(b.name)}</h2><p>${dur(Math.round(b.head*60+b.mins))} studied<br>${l.length} plants, ${new Set(l.map(f=>f.p)).size} species, ${l.filter(f=>f.r).length} rare</p><div class="plot">${l.map(f=>art(f.p,f.g,pot(f.t,b.mods),f.r)).join('')}</div>`}
 function compare(){$('cmp').innerHTML=[$('ca').value,$('cb').value].map(v=>'<div>'+summary(+v)+'</div>').join('')}
@@ -35,7 +37,7 @@ $('zin').onclick=()=>zoom(.6);$('zout').onclick=()=>zoom(1/.6);
 let from;const at=e=>{const r=$('map').getBoundingClientRect();return[(e.clientX-r.left)/r.width*view.w,(e.clientY-r.top)/r.width*view.w]};
 $('map').onpointerdown=e=>from=at(e);window.addEventListener('pointerup',()=>from=null);
 $('map').onpointermove=e=>{if(!from)return;const p=at(e),dx=p[0]-from[0],dy=p[1]-from[1];if(Math.hypot(dx,dy)<view.w/150)return;view.x-=dx;view.y-=dy;from=p;drawMap()};
-$('map').onclick=e=>{const f=S.garden[e.target.dataset.i];if(!f)return;const p=P[f.p];$('info').innerHTML=art(f.p,f.g,pot(f.t),f.r)+`<p><b>${f.r?'Rare ':''}${p[0]}</b><br>Native to ${p[5]}<br>${f.d.split('-').reverse().join('/')}, ${esc(f.t)}</p>`};
+$('map').onclick=e=>{const f=S.garden[e.target.closest('[data-i]')?.dataset.i];if(!f)return;const p=P[f.p];$('info').innerHTML=art(f.p,f.g,pot(f.t),f.r)+`<p><b>${f.r?'Rare ':''}${p[0]}</b><br>Native to ${p[5]}<br>${f.d.split('-').reverse().join('/')}, ${esc(f.t)}</p>`};
 const busy=()=>Object.keys(S.sess).length&&(alert('End your running or held sessions first.'),true);
 $('cur').onchange=e=>{if(busy())return show('settings');S.block=+e.target.value;useBlock();save();render();show('settings')};
 $('smods').onclick=()=>{const m=parse($('mods').value);if(!Object.keys(m).length)return alert('Use one line per module: Module: topic; topic');if(busy())return;cur().mods=m;useBlock();save();render();alert('Topics saved.')};
