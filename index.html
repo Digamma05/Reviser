@@ -12,10 +12,12 @@ p{text-align:center;margin:6px 0;min-height:1.4em}h2{font-size:1.05rem;margin:28
 .plot{display:flex;flex-wrap:wrap}.plot svg{width:72px}
 .item{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:7px 0}.item span{flex:1}
 #alarm{position:fixed;inset:12px 12px auto;z-index:9;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px;border-radius:16px;background:#ffd84a;color:#17352b}
+#map{width:100%;background:#a9d3e0;border-radius:12px;touch-action:none}#land{fill:#dfe8c8}textarea{width:100%;font:inherit;background:var(--card);color:var(--ink)}#cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px}#info p{flex:1}
 [hidden]{display:none!important}
 </style></head><body>
+<div class="row" id="nav"><button data-t="grow">Grow</button><button data-t="map">Map</button><button data-t="gardens">Gardens</button><button data-t="settings">Settings</button></div>
+<main id="t-grow">
 <div class="row"><select id="topic" aria-label="Topic"></select></div>
-<div class="row"><select id="plant" aria-label="Plant"></select></div>
 <div id="alarm" role="alert" hidden><b id="msg"></b><button id="stop">Stop alarm</button></div><div id="big"></div><div id="clock"></div><p id="status"></p>
 <div class="row" id="modes"><button data-m="timer">Timer</button><button data-m="pomo">Pomodoro</button><button data-m="open">Open-ended</button></div>
 <div class="row" id="opts"><label id="lenL">Minutes <input id="len" type="number" min="5"></label><label id="workL">Work <input id="work" type="number" min="5"></label><label id="brkL">Break <input id="brk" type="number" min="1"></label></div>
@@ -24,40 +26,32 @@ p{text-align:center;margin:6px 0;min-height:1.4em}h2{font-size:1.05rem;margin:28
 <h2>Recent entries</h2><div id="recent"></div>
 <h2>This week’s garden</h2><div id="garden" class="plot"></div>
 <details><summary>Past weeks</summary><div id="past"></div></details>
-<p><label>Hours already done this block <input id="head" type="number" min="0" step="0.5"></label></p>
+</main>
+<main id="t-map" hidden><div class="row"><select id="mb" aria-label="Block"></select><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
+<svg id="map" viewBox="0 0 360 180"><path id="land"/><g id="dots"></g></svg><div id="info" class="plot"></div><p id="found"></p></main>
+<main id="t-gardens" hidden><div class="row"><select id="ca" aria-label="First block"></select><select id="cb" aria-label="Second block"></select></div><div id="cmp"></div></main>
+<main id="t-settings" hidden><h2>Revision block</h2><div class="row"><select id="cur" aria-label="Current block"></select><button id="ren">Rename</button><button id="newb">New block</button></div>
+<p>Topics, one module per line (Module: topic; topic)</p><textarea id="mods" rows="5"></textarea><button id="smods">Save topics</button>
+<h2>Add past revision</h2><div class="row"><select id="bt" aria-label="Topic"></select></div><div class="row"><input id="bd" type="date" aria-label="Date"><input id="bm" type="number" min="5" placeholder="Mins" aria-label="Minutes"><button id="badd">Add</button></div>
+<label><input type="checkbox" id="counted"> Already counted in the hours below</label><p id="bmsg"></p>
+<p><label>Hours done without a plant <input id="head" type="number" min="0" step="0.1"></label></p>
+<h2>Backup</h2><button id="exp">Download backup</button><p><label>Restore <input id="imp" type="file" accept=".json" style="width:100%"></label></p></main>
+<script src="map.js"></script><script src="plants.js"></script>
 <script>
-const MODS={"Medical Physics":["Diagnostic Radiology","Nuclear Medicine","Ultrasound","Radiotherapy","MRI","Physiological Measurement"],"Non-Linear Physics":["1.1 1D phase space","1.2 2D phase space","2.1 Reaction-diffusion","2.2 Waves and solitons"],"Microbiomes and OneHealth":["Foundations and microbial ecology","Human microbiome","Colonisation resistance","Manipulation and therapeutics","One Health, zoonoses and AMR"]};
+let MODS={"Medical Physics":["Diagnostic Radiology","Nuclear Medicine","Ultrasound","Radiotherapy","MRI","Physiological Measurement"],"Non-Linear Physics":["1.1 1D phase space","1.2 2D phase space","2.1 Reaction-diffusion","2.2 Waves and solitons"],"Microbiomes and OneHealth":["Foundations and microbial ecology","Human microbiome","Colonisation resistance","Manipulation and therapeutics","One Health, zoonoses and AMR"]};
 const POTS=['#3b6fb6','#c2703d','#7b5ea7'];
-// name, unlock hours, usual colour, rare colour
-const P=[['Hibiscus trionum',0,'#f7edc4','#f29ac0'],['Sunflower',3,'#f5b91f','#f8f4e3'],['Foxglove',8,'#c45aa8','#f4f4ff'],['Water lily',15,'#f4a9c4','#6f8ff0'],['Barrel cactus',25,'#f0643c','#ffd83d'],['Bee orchid',40,'#e08ac6','#f5f5ee'],['Venus flytrap',60,'#c8385a','#5a1030'],['Titan arum',100,'#7a1f46','#d9a51f']];
 const $=id=>document.getElementById(id),KEY='revgarden1';
 let S={mode:'timer',len:50,work:25,brk:5,head:0,mins:0,topic:'Ultrasound',plant:0,sess:{},run:null,recent:[],garden:[]},ok=true,lock,audio;
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){ok=false;alert('Saved garden could not be read, so it will not be overwritten.')}
 const save=()=>{if(ok)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('status').textContent='Could not save on this device.'}};
 
-function art(i,g,pot,rare){const c=P[i][rare?3:2],G='#4d8b4a',k=Math.max(0,(g-.3)/.7);
-const E=(x,y,rx,ry,f,a=0)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" transform="rotate(${a} ${x} ${y})"/>`;
-const ring=(n,x,y,d,rx,ry,f)=>Array.from({length:n},(_,j)=>{const a=j*360/n,t=a*Math.PI/180;return E(x+Math.sin(t)*d,y-Math.cos(t)*d,rx,ry,f,a)}).join('');
-const top=82-52*Math.min(1,g*1.5),stem=`<path d="M50 84V${top}" stroke="${G}" stroke-width="3"/>`+E(42,70,9*g,4*g,G,25)+E(58,62,9*g,4*g,G,-25),bud=E(50,top,4,6,G);
-let s='';
-if(i==0)s=stem+(k?ring(5,50,top,11*k,10*k,13*k,c)+E(50,top,9*k,9*k,'#5b1a4d')+E(50,top,3*k,3*k,'#e9a11c'):bud);
-if(i==1)s=stem+(k?ring(14,50,top,13*k,3*k,9*k,c)+E(50,top,9*k,9*k,'#6b3f1d'):bud);
-if(i==2){s=stem+bud;for(let j=0;j<Math.round(g*8);j++)s+=E(j%2?57:43,74-j*6,6,4.5,c,j%2?-35:35)}
-if(i==3)s=E(50,80,14+22*g,5,G)+(k?ring(9,50,66,11*k,5*k,14*k,c)+E(50,66,6*k,6*k,'#f2c230'):E(50,73,5,8,c));
-if(i==4){const r=9+17*g;s=E(50,84-r,r,r,G);for(let x=-2;x<3;x++)s+=E(50,84-r,Math.abs(x)*r/2.4||.5,r,'none')+`<path d="M${50+x*r/2.5} ${90-2*r}v${2*r-12}" stroke="#d9e8b0" stroke-dasharray="1 5"/>`;if(k)s+=ring(8,50,86-2*r,6*k,2.5*k,6*k,c)}
-if(i==5)s=stem+(k?ring(3,50,top,13*k,6*k,13*k,c)+E(50,top+9*k,8*k,11*k,'#6a3320')+E(50,top+7*k,5*k,3*k,'#e8c13c')+E(50,top-2,3*k,4*k,G):bud);
-if(i==6)for(const[x,y,a]of[[30,58,-35],[70,55,35],[50,36,0]]){const Y=84-(84-y)*g,z=.3+.7*g;s+=`<path d="M50 84L${x} ${Y}" stroke="${G}" stroke-width="3"/>`+E(x-6*z,Y,6*z,11*z,G,a-25)+E(x+6*z,Y,6*z,11*z,G,a+25)+E(x,Y,4*z,8*z,c,a)}
-if(i==7)s=`<path d="M47 ${74-64*g}Q50 ${66-64*g} 53 ${74-64*g}L57 78H43Z" fill="#e3c24f"/>`+`<path d="M50 84Q22 82 ${42-30*k} ${62-18*k}q10 8 16 0t14 3 14 0 14-3Q78 82 50 84Z" fill="${c}"/>`;
-if(rare&&g>.5)s+='<g fill="#f0b400" font-size="11"><text x="14" y="26">✦</text><text x="78" y="20">✦</text><text x="80" y="60">✦</text></g>';
-return `<svg viewBox="0 0 100 110" role="img" aria-label="${rare?'Rare ':''}${P[i][0]}">${s}<path d="M30 84h40l-6 24H36Z" fill="${pot}"/></svg>`}
-
 const day=(t=Date.now())=>{const d=new Date(t);return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')};
 const monday=iso=>{const d=new Date(iso+'T12:00');d.setDate(d.getDate()-(d.getDay()+6)%7);return day(d)};
 const floor5=m=>Math.floor(m/5+1e-9)*5,dur=m=>m<60?m+' mins':Math.floor(m/60)+' hr '+m%60+' mins';
 const fmt=(d,m)=>d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(2,4)+' - '+dur(m);
-const pot=t=>POTS[Math.max(0,Object.values(MODS).findIndex(l=>l.includes(t)))];
+const pot=(t,m=MODS)=>POTS[Math.max(0,Object.values(m).findIndex(l=>l.includes(t)))%3];
 const sum=s=>s?Object.values(s.days).reduce((a,b)=>a+b,0):0;
-const hours=()=>S.head+S.mins/60;
+const hours=()=>S.blocks.reduce((a,b)=>a+b.head+b.mins/60,0);
 const cap=s=>s.mode=='timer'?s.size*6e4-sum(s):s.mode=='pomo'?s.size*6e4-s.block:Infinity;
 const live=()=>S.run&&!S.run.brk?Math.max(0,Math.min(Date.now()-S.run.start,cap(S.sess[S.run.t]))):0;
 function commit(){if(!S.run||S.run.brk)return;const s=S.sess[S.run.t],ms=live(),d=day(S.run.start);s.days[d]=(s.days[d]||0)+ms;s.block+=ms;S.run.start=Date.now()}
@@ -82,7 +76,7 @@ function tick(){let r=S.run;
  if(r?.brk)show=r.end-Date.now();
  const x=Math.max(0,Math.ceil(show/1000-.001)),h=Math.floor(x/3600);
  $('clock').textContent=(h?h+':':'')+String(Math.floor(x/60)%60).padStart(h?2:1,'0')+':'+String(x%60).padStart(2,'0');
- const q=total/(size*6e4),g=mode=='timer'?Math.min(1,q):q&&(q%1||1),p=s?s.plant:S.plant;
+ const q=total/(size*6e4),g=mode=='timer'?Math.min(1,q):q&&(q%1||1),p=s?s.plant:0;
  const a=art(p,Math.round(g*40)/40,pot(S.topic),0);if(a!=drawn)$('big').innerHTML=drawn=a;}
 function end(){const t=S.topic;commit();if(S.run&&!S.run.brk)S.run=null;const s=S.sess[t];if(!s)return;
  const days=Object.entries(s.days).map(([d,ms])=>[d,floor5(ms/6e4)]).filter(a=>a[1]),m=days.reduce((a,b)=>a+b[1],0);
@@ -90,40 +84,36 @@ function end(){const t=S.topic;commit();if(S.run&&!S.run.brk)S.run=null;const s=
  // Rare chance: none under 90 mins, 3% at 90, +0.5% per extra 10 mins, never above 10%
  const rare=m>=90&&Math.random()<Math.min(.1,.03+(m-90)*.0005);
  let q=sum(s)/(s.size*6e4),i=0;
- while(q>0){const g=Math.min(1,q);if(g*s.size>=4.99)S.garden.push({d:day(),p:s.plant,g,r:rare&&!i++,t});q-=1;if(s.mode=='timer')break}
+ while(q>0){const g=Math.min(1,q);if(g*s.size>=4.99)S.garden.push(place({d:day(),p:s.plant,g,r:rare&&!i++,t,b:S.block}));q-=1;if(s.mode=='timer')break}
  days.forEach(([d,n])=>S.recent.unshift({t,text:fmt(d,n)}));S.recent.length=Math.min(10,S.recent.length);
- const before=hours();S.mins+=m;delete S.sess[t];S.run=null;save();render();copy(S.recent[0].text);
- const won=P.filter(p=>p[1]>before&&p[1]<=hours()).map(p=>p[0]);
- const msg=[rare&&'A rare bloom!',won.length&&'Unlocked '+won.join(', '),days.length>1&&'Studied over several days: copy each entry below.'].filter(Boolean);
+ const before=hours();cur().mins+=m;delete S.sess[t];S.run=null;save();render();copy(S.recent[0].text);
+ const won=SETS.some(v=>v>before&&v<=hours());
+ const msg=[rare&&'A rare bloom!',won&&'A new set of species is unlocked!',days.length>1&&'Studied over several days: copy each entry below.'].filter(Boolean);
  if(msg.length)$('next').textContent=msg.join(' ')}
 function render(){const s=S.sess[S.topic],r=S.run,mode=s?.mode||S.mode;
  $('topic').value=S.topic;$('topic').disabled=!!r;
- $('plant').innerHTML=P.map((p,i)=>`<option value="${i}" ${hours()<p[1]?'disabled':''}>${p[0]}${hours()<p[1]?' (at '+p[1]+' hours)':''}</option>`).join('');
- $('plant').value=s?s.plant:S.plant;$('plant').disabled=!!s;
  for(const b of $('modes').children){b.setAttribute('aria-pressed',b.dataset.m==mode);b.disabled=!!s}
  $('lenL').hidden=mode!='timer';$('workL').hidden=$('brkL').hidden=mode!='pomo';
- for(const k of['len','work','brk','head']){$(k).value=S[k];if(k!='head')$(k).disabled=!!s}
+ for(const k of['len','work','brk']){$(k).value=S[k];$(k).disabled=!!s}
  const full=s&&s.mode=='timer'&&cap(s)<=0;
  $('go').textContent=r?.brk?'Skip break':r?'Pause':s?'Resume':'Start';$('go').disabled=full;
  $('hold').disabled=!r||!!r.brk;$('end').disabled=!s;
- $('status').textContent=r?.brk?'Break time':full?'In full bloom. Tap End and copy.':r?'Growing':s?'Waiting: '+dur(floor5(sum(s)/6e4))+' so far':'Plant a seed';
- const n=P.find(p=>p[1]>hours());$('next').textContent=n?dur(Math.ceil((n[1]-hours())*60))+' to '+n[0]:'Every plant unlocked';
+ $('status').textContent=r?.brk?'Break time':full?'In full bloom. Tap End and copy.':r?'Growing: '+P[s.plant][0]:s?'Waiting: '+dur(floor5(sum(s)/6e4))+' so far':'Plant a seed';
+ const n=SETS.find(v=>v>hours());$('next').textContent=n?dur(Math.ceil((n-hours())*60))+' until more species unlock':'Every species set unlocked';
  $('recent').textContent=S.recent.length?'':'Ended sessions appear here.';
  S.recent.forEach(e=>{const d=document.createElement('div');d.className='item';const a=document.createElement('span'),b=document.createElement('button');a.textContent=e.text+', '+e.t;b.textContent='Copy';b.onclick=()=>copy(e.text);d.append(a,b);$('recent').append(d)});
- const weeks={};S.garden.forEach(f=>(weeks[monday(f.d)]||=[]).push(art(f.p,f.g,pot(f.t),f.r)));
+ const weeks={};inBlock(S.block).forEach(f=>(weeks[monday(f.d)]||=[]).push(art(f.p,f.g,pot(f.t),f.r)));
  const now=monday(day());$('garden').innerHTML=weeks[now]?.join('')||'Nothing planted yet this week.';
  $('past').innerHTML=Object.keys(weeks).filter(w=>w!=now).sort().reverse().map(w=>`<p>Week of ${w.split('-').reverse().join('/')}</p><div class="plot">${weeks[w].join('')}</div>`).join('');
  awake();schedule();tick()}
-for(const[m,l]of Object.entries(MODS)){const g=document.createElement('optgroup');g.label=m;l.forEach(t=>g.append(new Option(t)));$('topic').append(g)}
 $('topic').onchange=e=>{S.topic=e.target.value;save();render()};
-$('plant').onchange=e=>{S.plant=+e.target.value;save();render()};
 $('modes').onclick=e=>{if(e.target.dataset.m){S.mode=e.target.dataset.m;save();render()}};
-for(const k of['len','work','brk','head'])$(k).onchange=e=>{const v=+e.target.value;S[k]=Math.max(k=='head'?0:k=='brk'?1:5,v||0);save();render()};
+for(const k of['len','work','brk'])$(k).onchange=e=>{const v=+e.target.value;S[k]=Math.max(k=='brk'?1:5,v||0);save();render()};
 $('go').onclick=()=>{unlock();
- if(S.run){commit();S.run=null}else{S.sess[S.topic]||={days:{},block:0,mode:S.mode,size:S.mode=='timer'?S.len:S.mode=='pomo'?S.work:50,plant:S.plant};S.run={t:S.topic,start:Date.now()}}save();render()};
+ if(S.run){commit();S.run=null}else{S.sess[S.topic]||={days:{},block:0,mode:S.mode,size:S.mode=='timer'?S.len:S.mode=='pomo'?S.work:50,plant:pick()};S.run={t:S.topic,start:Date.now()}}save();render()};
 $('hold').onclick=()=>{commit();S.run=null;save();render();const m=floor5((S.sess[S.topic].days[day()]||0)/6e4);if(m)copy(dur(m))};
 $('end').onclick=end;
 $('stop').onclick=()=>{hush();navigator.vibrate?.(0);$('alarm').hidden=true;document.title='Revision garden';schedule()};
 $('test').onclick=()=>{unlock();if(audio){hush();ring(audio.currentTime+10)}setTimeout(()=>alarm('Test alarm'),10000)};
-document.onpointerdown=()=>{if(S.run&&!audio){unlock();schedule()}};document.onvisibilitychange=awake;setInterval(tick,500);render();
-</script></body></html>
+document.onpointerdown=()=>{if(S.run&&!audio){unlock();schedule()}};document.onvisibilitychange=awake;
+</script><script src="extra.js"></script></body></html>
