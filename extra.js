@@ -21,7 +21,8 @@ function zoom(f,cx=view.x+view.w/2,cy=view.y+view.w/4){const w=Math.min(360,Math
 function drawMap(){const b=$('mb').value,list=b=='all'?S.garden:inBlock(+b);view.x=Math.max(0,Math.min(360-view.w,view.x));view.y=Math.max(0,Math.min(180-view.w/2,view.y));
  $('map').setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.w/2}`);
  // Plants keep a steady on-screen size; southern ones are drawn last so they sit in front
- const w=view.w/13,ht=w*1.1;
+ // About 60px on a large screen, so a bigger map gives the plants more room
+ const w=view.w*Math.max(1/24,Math.min(1/13,60/($('map').clientWidth||400))),ht=w*1.1;
  $('dots').innerHTML=[...list].sort((a,b)=>a.y-b.y).map(f=>`<g data-i="${S.garden.indexOf(f)}">`+art(f.p,f.g,pot(f.t,S.blocks.find(x=>x.id==f.b).mods),f.r).replace('<svg ',`<svg x="${f.x-w/2}" y="${f.y-ht}" width="${w}" height="${ht}" `)+'</g>').join('');
  const found=[...new Set(list.map(f=>f.p))];$('found').textContent=found.length+' of '+P.length+' species found'+(found.length?': '+found.map(i=>P[i][0]).join(', '):'')}
 function summary(id){const b=S.blocks.find(x=>x.id==id),l=inBlock(id);return `<h2>${esc(b.name)}</h2><p>${dur(Math.round(b.head*60+b.mins))} studied<br>${l.length} plants, ${new Set(l.map(f=>f.p)).size} species, ${l.filter(f=>f.r).length} rare</p><div class="plot">${l.map(f=>art(f.p,f.g,pot(f.t,b.mods),f.r)).join('')}</div>`}
@@ -33,6 +34,7 @@ function show(t){for(const s of document.querySelectorAll('main'))s.hidden=s.id!
  if(t=='settings'){$('cur').innerHTML=opts;$('cur').value=S.block;$('mods').value=text(cur().mods);$('head').value=cur().head;$('bd').value=day()}}
 $('nav').onclick=e=>e.target.dataset.t&&show(e.target.dataset.t);
 $('land').setAttribute('d',LAND);$('mb').onchange=drawMap;$('ca').onchange=$('cb').onchange=compare;
+$('map').addEventListener('wheel',e=>{e.preventDefault();const[x,y]=at(e);zoom(e.deltaY<0?.8:1.25,view.x+x,view.y+y)},{passive:false});window.addEventListener('resize',()=>{if(!$('t-map').hidden)drawMap()});
 $('zin').onclick=()=>zoom(.6);$('zout').onclick=()=>zoom(1/.6);
 let from;const at=e=>{const r=$('map').getBoundingClientRect();return[(e.clientX-r.left)/r.width*view.w,(e.clientY-r.top)/r.width*view.w]};
 $('map').onpointerdown=e=>from=at(e);window.addEventListener('pointerup',()=>from=null);
