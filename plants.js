@@ -91,35 +91,66 @@ const P=[
 ['Franklin tree',70,'#fdfbf4','#f4b8c8','tree','Georgia, extinct in the wild',[[31,31.8,-82,-81]]],
 ['Ghost orchid',70,'#f4f8e8','#c8f0d0',5,'Florida and Cuba',[[25.5,26.5,-81.5,-80.5]]]];
 
-function art(i,g,pot,rare){const p=P[i],c=p[rare?3:2],S=p[4],G='#4d8b4a',k=Math.max(0,(g-.3)/.7);
+function art(i,g,pot,rare){const p=P[i],n=p[0],c=p[rare?3:2],S=p[4],G='#4d8b4a',D='#2f6b3c',Y='#93b34e',W='#8a6a4a',bloom=g>.35;
+const is=list=>list.split(',').includes(n);
 const E=(x,y,rx,ry,f,a=0)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" transform="rotate(${a} ${x} ${y})"/>`;
-const L=(d,f,w=3)=>`<path d="${d}" fill="none" stroke="${f}" stroke-width="${w}" stroke-linecap="round"/>`;
+const L=(d,f,w=2)=>`<path d="${d}" fill="none" stroke="${f}" stroke-width="${w}" stroke-linecap="round"/>`;
 const F=(d,f)=>`<path d="${d}" fill="${f}"/>`;
-const ring=(n,x,y,d,rx,ry,f)=>Array.from({length:n},(_,j)=>{const a=j*360/n,t=a*Math.PI/180;return E(x+Math.sin(t)*d,y-Math.cos(t)*d,rx,ry,f,a)}).join('');
-const top=82-52*Math.min(1,g*1.5),stem=L(`M50 84V${top}`,G)+E(42,70,9*g,4*g,G,25)+E(58,62,9*g,4*g,G,-25),bud=E(50,top,4,6,G),z=.2+.8*g;
-const flower=s=>stem+(k?s:bud);let s='';
-if(S===0)s=flower(ring(5,50,top,11*k,10*k,13*k,c)+E(50,top,9*k,9*k,'#5b1a4d')+E(50,top,3*k,3*k,'#e9a11c'));
-if(S===1)s=flower(ring(14,50,top,13*k,3*k,9*k,c)+E(50,top,9*k,9*k,'#6b3f1d'));
-if(S===2||S=='bells'){s=stem+bud;for(let j=0;j<Math.round(g*8);j++)s+=S===2?E(j%2?57:43,74-j*6,6,4.5,c,j%2?-35:35):E(j%2?59:53,32+j*5,3.5,6,c,-20)}
-if(S===3)s=E(50,80,14+22*g,5,G)+(k?ring(9,50,66,11*k,5*k,14*k,c)+E(50,66,6*k,6*k,'#f2c230'):E(50,73,5,8,c));
-if(S===4){const r=9+17*g;s=E(50,84-r,r,r,G);for(let x=-2;x<3;x++)s+=L(`M${50+x*r/2.5} ${90-2*r}v${2*r-12}`,'#d9e8b0',1);if(k)s+=ring(8,50,86-2*r,6*k,2.5*k,6*k,c)}
-if(S===5)s=flower(ring(3,50,top,13*k,6*k,13*k,c)+E(50,top+9*k,8*k,11*k,p[0][0]=='B'?'#6a3320':c)+E(50,top+7*k,5*k,3*k,'#e8c13c'));
-if(S===6)for(const[x,y,a]of[[30,58,-35],[70,55,35],[50,36,0]]){const Y=84-(84-y)*g;s+=L(`M50 84L${x} ${Y}`,G)+E(x-6*z,Y,6*z,11*z,G,a-25)+E(x+6*z,Y,6*z,11*z,G,a+25)+E(x,Y,4*z,8*z,c,a)}
-if(S===7)s=F(`M47 ${74-64*g}Q50 ${66-64*g} 53 ${74-64*g}L57 78H43Z`,'#e3c24f')+F(`M50 84Q22 82 ${42-30*k} ${62-18*k}q10 8 16 0t14 3 14 0 14-3Q78 82 50 84Z`,c);
-if(S=='daisy')s=flower(ring(p[0][0]=='E'?9:18,50,top,11*k,2.8*k,10*k,c)+E(50,top,6*k,6*k,'#e8c032'));
-if(S=='cup')s=flower(F(`M${50-15*k} ${top-18*k}l${7*k} ${7*k} ${8*k} ${-10*k} ${8*k} ${10*k} ${7*k} ${-7*k}q${3*k} ${30*k} ${-15*k} ${30*k}t${-15*k} ${-30*k}`,c));
-if(S=='open')s=flower(ring(5,50,top,9*k,10*k,10*k,c)+E(50,top,4.5*k,4.5*k,'#2d2440'));
-if(S=='spike')for(const x of[-16,0,16]){const h=30+40*g-Math.abs(x)/2;s+=L(`M50 84Q50 60 ${50+x} ${84-h}`,G);for(let j=0;j<k*7;j++)s+=E(50+x+(j%2?2:-2),84-h+j*4,3.2,3,c)}
-if(S=='head')s=flower(ring(13,50,top,12*k,4*k,11*k,c)+ring(7,50,top,5*k,4*k,6*k,'#f7d9df'));
-if(S=='dew')for(let j=0;j<7;j++){const a=(j-3)*.45,x=50+34*z*Math.sin(a),y=82-36*z*Math.cos(a);s+=L(`M50 84L${x} ${y}`,G)+E(x,y,5*z,5*z,c)+ring(8,x,y,8*z,1.3,1.3,'#f4a0ae')}
-if(S=='pitcher')for(const[x,h]of[[34,.7],[62,1]]){const y=84-55*h*z;s+=F(`M${x-4} 84L${x-9*z} ${y}h${18*z}L${x+4} 84Z`,c)+E(x,y,9*z,3*z,'#3a1520')+E(x+5*z,y-9*z,9*z,5*z,c,30)}
-if(S=='saguaro'){const y=80-62*g;s=L(`M50 82V${y}`,G,13)+L(`M50 62H33V${62-22*g}M50 54H67V${54-24*g}`,G,8);if(k)s+=ring(6,50,y-5,5*k,2*k,4*k,c)}
-if(S=='stones')s=E(39,75,13*z,11*z,'#a89880')+E(61,75,13*z,11*z,'#9c8a72')+(k?ring(16,50,62,10*k,1.6*k,10*k,c):'');
-if(S=='rosette'){for(const a of[-75,-50,-25,0,25,50,75])s+=`<g transform="rotate(${a} 50 82)">${F(`M44 82L50 ${82-50*z}L56 82Z`,c)}</g>`}
-if(S=='pads'){s=E(50,70,13*z,16*z,G)+E(36,52,10*z,13*z,G,-25)+E(64,50,10*z,13*z,G,25);if(k)s+=E(34,38,5*k,6*k,c)+E(67,36,5*k,6*k,c)+E(50,52,4*k,5*k,c)}
-if(S=='strap'){s=L(`M50 76Q${30-10*g} 50 ${16-6*g} 84M50 76Q${70+10*g} 50 ${84+6*g} 84`,'#7d8f55',10*z);for(const x of[42,50,58])s+=L(`M50 78L${x} ${78-20*k}`,'#8a6a40',2)+E(x,78-22*k,3*k,6*k,c)}
-if(S=='raff')s=ring(5,50,62,19*z,15*z,18*z,c)+E(50,62,14*z,11*z,'#5a1a14')+ring(6,50,62,6*z,2,2,'#e8b090')+ring(10,50,62,27*z,1.8,1.8,'#f4d8c0');
-if(S=='tree'){const y=80-45*z;s=F(`M38 84Q46 65 44 ${y}H56Q54 65 62 84Z`,'#9a7a62')+L(`M47 ${y}L26 ${y-14*g}M50 ${y}V${y-20*g}M53 ${y}L74 ${y-14*g}`,'#9a7a62',4);if(k)for(const[x,d]of[[26,14],[50,20],[74,14]])s+=E(x,y-d*g,11*k,6*k,G)+E(x,y-d*g+7,4*k,5*k,c)}
-if(S=='bird')s=flower(F(`M42 ${top}L${50+32*k} ${top+4}L50 ${top+8}Z`,'#5d7a58')+[-35,-10,18].map(a=>E(52+a/4*k,top-10*k,3.5*k,15*k,c,a)).join('')+E(62,top-6*k,3*k,13*k,'#2f4fc0',55));
-if(rare&&g>.5)s+='<g fill="#f0b400" font-size="11"><text x="14" y="26">✦</text><text x="78" y="20">✦</text><text x="80" y="60">✦</text></g>';
-return `<svg viewBox="0 0 100 110" role="img" aria-label="${rare?'Rare ':''}${p[0]}">${s}<path d="M30 84h40l-6 24H36Z" fill="${pot}"/></svg>`}
+const many=(k,fn)=>Array.from({length:k},(_,j)=>fn(j,k>1?j/(k-1)*2-1:0)).join('');
+// leaf or petal growing from x,y at angle a (0 = straight up)
+const leaf=(x,y,len,a,w,f)=>{const t=a*Math.PI/180;return E(x+Math.sin(t)*len/2,y-Math.cos(t)*len/2,w,len/2,f,a)};
+const stem=(x,y,f=G,w=1.6,x0=50)=>L(`M${x0} 95Q${x0} ${(y+95)/2} ${x} ${y}`,f,w);
+function fl(x,y,r=8){if(!bloom)return E(x,y,r/4,r/3,G);
+ if(S==='daisy'||S===1)return many(S===1?16:14,j=>leaf(x,y,r*1.2,j*360/(S===1?16:14),r/6,c))+E(x,y,r/2.3,r/2.3,S===1?'#6b3f1d':'#e8c032');
+ if(S==='cup')return F(`M${x-r*.8} ${y-r}l${r*.4} ${r*.5} ${r*.4} ${-r*.7} ${r*.4} ${r*.7} ${r*.4} ${-r*.5}q${r*.2} ${r*1.8} ${-r*.8} ${r*1.8}t${-r*.8} ${-r*1.8}`,c);
+ if(S==='bells'||S===2)return F(`M${x-r*.5} ${y+r*.7}Q${x-r*.5} ${y-r*.8} ${x} ${y-r*.8}T${x+r*.5} ${y+r*.7}l${-r*.25} ${-r*.2} ${-r*.25} ${r*.3} ${-r*.25} ${-r*.3}Z`,c);
+ if(S==='head')return many(14,j=>leaf(x,y,r,j*360/14,r/5,c))+E(x,y,r/2,r/2,c)+E(x,y,r/4,r/4,'#f7d9df');
+ if(S==='bird')return leaf(x,y,r*1.3,-35,r/4,c)+leaf(x,y,r*1.4,0,r/4,c)+leaf(x,y,r,70,r/5,'#3a58c0');
+ return many(5,j=>leaf(x,y,r,j*72,r/2.4,c))+E(x,y,r/4,r/4,S===0?'#5b1a4d':'#e8c032')}
+const spike=(x,y,h,col=c)=>stem(x,y)+(bloom?many(9,j=>E(x+(j%2?2:-2),y+j*h/9,1.8+j*.15,2.6,col,j%2?30:-30)):'');
+let s='';
+if(S===3&&n!='Sacred lotus')s=E(50,93,42,7,'#6fa8c4')+E(34,92,17,5,D)+E(68,94,16,4.5,G)+fl(52,84,15);
+else if(n=='Sacred lotus')s=E(50,95,40,5,'#6fa8c4')+stem(26,58)+E(26,58,17,7,G,-10)+stem(78,70)+E(78,70,15,6,D,12)+stem(52,36)+fl(52,32,15);
+else if(S===4)s=E(50,76,23,21,G)+many(7,(j,t)=>L(`M${50+t*16} ${61+t*t*8}Q${50+t*27} 77 ${50+t*15} ${93-t*t*4}`,'#e8d890',1.5))+(bloom?many(5,(j,t)=>E(50+t*13,56+t*t*5,3,4,c)):'');
+else if(S==='saguaro'){s=L('M50 92V26',G,13)+(n=='Organ pipe cactus'?L('M50 92Q30 88 31 40M50 92Q70 88 69 36M50 92Q14 90 15 60M50 92Q86 90 85 56',G,8):L('M50 68H31V42M50 58H69V36',G,8))+(n=='Old man cactus'?many(26,j=>L(`M${44+j%3*6} ${24+j*2.6}q${j%2?7:-7} 4 ${j%2?5:-5} 11`,'#f2f2ee',1)):'')+(bloom?fl(50,23,6)+fl(31,40,4):'')}
+else if(S==='pads')s=n=='Cholla'?L('M50 95V60L32 46M50 70L70 50M50 60L54 30M32 46L24 30M70 50L80 36',Y,8)+many(30,j=>L(`M${22+j*19%58} ${28+j*31%40}l${j%2?4:-4} -3`,'#f4eccc',.8))+fl(54,28,5)+fl(24,28,5):E(50,80,14,17,G)+E(32,62,11,15,G,-30)+E(70,58,12,16,G,28)+E(62,38,8,11,G,-15)+fl(26,46,5)+fl(78,42,5)+fl(60,27,5);
+else if(S==='stones')s=n=='Peyote'?E(50,86,27,12,'#8aa890')+many(7,(j,t)=>L(`M50 76Q${50+t*30} 80 ${50+t*24} 94`,'#6d8c76',1))+many(8,(j,t)=>E(50+t*19,80+t*t*5,2,2,'#f4f0e0'))+fl(50,72,8):[[30,88,13],[57,85,15],[78,92,9]].map(([x,y,r])=>E(x,y,r,r*.8,'#a89880')+L(`M${x-r*.8} ${y-2}q${r*.8} 4 ${r*1.6} 0`,'#6d604e')).join('')+fl(56,70,11);
+else if(S==='tree'){
+ if(n=='Baobab')s=F('M28 96Q38 70 36 38H64Q62 70 72 96Z','#a58670')+L('M40 40L22 26M48 38L42 18M55 38L64 16M62 40L80 28','#a58670',5)+[[22,24],[42,16],[64,14],[80,26]].map(([x,y])=>E(x,y,11,6,G)+(bloom?E(x,y+9,3,4,c):'')).join('');
+ else if(n=='Dragon’s blood tree')s=L('M50 96V62M50 66L28 40M50 66L40 36M50 66L60 36M50 66L72 40','#a09080',7)+F('M8 42Q50 -4 92 42Q50 30 8 42Z',D)+(bloom?many(9,(j,t)=>E(50+t*32,30+t*t*9,2,2,c)):'');
+ else if(n=='Franklin tree')s=L('M50 96V55M50 70L32 45M50 65L68 42',W,4)+[[30,42],[50,30],[70,40],[50,50]].map(([x,y])=>E(x,y,17,13,G)).join('')+fl(32,40,6)+fl(56,26,6)+fl(68,46,6);
+ else{const tips=[[22,42],[38,22],[62,30],[80,46]];s=L('M50 96V64L34 48L22 42M34 48L38 22M50 64L66 48L62 30M66 48L80 46',n=='Quiver tree'?'#c8a070':'#7a6450',n=='Quiver tree'?8:7)+tips.map(([x,y])=>many(9,(j,t)=>leaf(x,y,13,t*110,1.6,'#6f8f5a'))+(bloom?leaf(x,y-6,11,0,3,c):'')).join('')}}
+else if(S==='pitcher'){
+ if(n=='Tropical pitcher plant')s=L('M34 96Q24 50 56 20Q72 8 88 18',W)+[[38,42,-60],[62,17,30],[30,70,-70]].map(([x,y,a])=>leaf(x,y,24,a,6,G)).join('')+[[60,48],[82,44]].map(([x,y])=>L(`M${x-8} 20Q${x+8} 30 ${x} ${y}`,G,1)+F(`M${x-6} ${y}h12q5 14 0 24t-12 0q-5 -10 0 -24`,c)+E(x,y,8,3,'#e8c870')+leaf(x+4,y-2,10,40,4,c)).join('');
+ else if(n=='Purple pitcher plant')s=[-70,-32,32,70].map(a=>leaf(50,95,38,a,8,c)).join('')+many(4,(j,t)=>E(50+t*33,77+t*t*8,6,3,'#3a1520',t*25))+stem(50,32)+fl(50,30,8);
+ else if(n=='Cobra lily')s=[[28,44],[52,26],[76,52]].map(([x,y])=>L(`M50 96Q${x} 80 ${x} ${y+8}`,Y,7)+E(x+4,y+4,10,9,Y)+F(`M${x+9} ${y+10}l9 14 -7 -5 -6 8Z`,c)+E(x+2,y+2,2,2,'#f4f0c0')).join('');
+ else{const h=n=='Albany pitcher plant'?16:n=='Sun pitcher'?40:58;s=(h==16?[20,35,50,65,80]:[24,40,58,76]).map((x,j)=>{const y=94-h-j%2*8,a=(x-50)/3;return F(`M${x-3} 96L${x-7+a} ${y}h14L${x+3} 96Z`,n=='Yellow pitcher plant'?c:Y)+E(x+a,y,7,2.5,'#4a1a22')+leaf(x+a+5,y,13,25,6,c)}).join('')+(h==16?many(5,(j,t)=>leaf(50,96,22,t*80,3,G)):'')}}
+else if(S==='dew'){
+ if(n=='Waterwheel plant')s=E(50,70,46,30,'#6fa8c4')+L('M12 84Q50 66 88 56',G)+[[20,81],[38,73],[56,66],[74,60]].map(([x,y])=>many(8,j=>leaf(x,y,11,j*45,2,c))).join('');
+ else if(n=='Dewy pine')s=[30,42,54,66].map((x,j)=>{const y=30+j%2*16;return stem(x+(x-48)/2,y,Y)+many(10,k=>E(x+(x-48)*(1-k/10)/2+(k%2?3:-3),y+k*6,1.8,1.8,c))}).join('')+fl(50,24,6);
+ else{const long=n!='Sundew',r=long?40:28;s=many(long?7:9,(j,t)=>{const a=t*(long?75:88),q=a*Math.PI/180,x=50+Math.sin(q)*r,y=94-Math.cos(q)*r*(long?1:.7);return L(`M50 94L${x} ${y}`,Y,n=='Portuguese sundew'?3:1.5)+E(x,y,long?3.5:7,long?9:5.5,c,a)+many(7,k=>E(x+Math.sin(k*.9)*8,y-Math.cos(k*.9)*7,1.2,1.2,'#f6b8c4'))})+stem(50,22)+fl(50,20,5)+fl(58,28,4)}}
+else if(n=='Butterwort')s=many(7,j=>E(50+26*Math.cos(j*.9),91+4*Math.sin(j*.9),15,5,'#b8cc5a',j*26-70))+stem(38,48)+stem(64,56)+fl(38,46,8)+fl(64,54,7);
+else if(S===6)s=[[22,62,-55],[78,60,55],[36,42,-20],[66,38,20]].map(([x,y,a])=>L(`M50 95L${x} ${y}`,Y,5)+E(x-4,y,6,11,G,a-28)+E(x+4,y,6,11,G,a+28)+E(x,y,3.5,8,c,a)+many(5,(j,t)=>L(`M${x+t*9} ${y-6+t*t*6}l${t*3} -5`,D,1))).join('');
+else if(S===7)s=F('M46 72Q50 -10 54 72Z','#d8b84a')+F('M50 92Q20 90 16 54q9 9 17 0t17 3 17 0 17-3Q80 90 50 92Z',c);
+else if(S==='strap')s=L('M48 86Q20 56 4 92M52 86Q82 58 96 94M48 88Q30 72 20 96','#7d8f55',8)+E(50,86,10,6,W)+(bloom?many(5,(j,t)=>L(`M50 84L${50+t*18} ${62+t*t*8}`,W)+leaf(50+t*18,64+t*t*8,11,t*20,3,c)):'');
+else if(S==='raff')s=n=='Starfish flower'?many(8,(j,t)=>L(`M${50+t*30} 96v-${18+j%3*9}`,'#7a9a68',6))+many(5,j=>leaf(64,62,28,j*72,7,c))+E(64,62,5,5,'#5a2a14'):L('M4 90Q30 76 60 96T98 84',W,7)+many(5,j=>E(50+Math.sin(j*1.256)*24,64-Math.cos(j*1.256)*20,19,17,c))+E(50,66,18,12,'#5a1a14')+many(12,j=>E(50+Math.sin(j*.52)*31,64-Math.cos(j*.52)*26,1.8,1.8,'#f4d8c0'));
+else if(n=='Silversword')s=many(21,(j,t)=>leaf(50,82,30,j*17.2,1.8,'#c4d0cc'))+L('M50 80V14','#8a9a80',5)+(bloom?many(34,j=>E(50+(j%5-2)*5.5*(.4+j/50),14+j*1.4,2.5,2.5,c)):'');
+else if(S==='rosette')s=many(11,(j,t)=>{const a=t*85,h=n=='Agave'?52:40;return F(`M${44+t*6} 95Q${50+t*h*.6} ${80-h/3} ${50+Math.sin(a*.0175)*h} ${95-Math.cos(a*.0175)*h}Q${54+t*h*.4} ${82-h/3} ${56+t*6} 95Z`,j%2?'#7fa890':'#8fb8a0')})+(n=='Andean queen'?F('M40 66Q50 -6 60 66Z',c)+many(16,j=>E(44+j%4*4,24+j*2.6,1.5,1.5,'#f4f0d0')):bloom?L('M50 70V12','#9a9a60',3)+many(6,(j,t)=>E(50+(j%2?11:-11),18+j*6,7,3,'#e8d058')):'');
+else if(n=='Ocotillo')s=many(9,(j,t)=>L(`M50 96Q${50+t*14} 60 ${50+t*44} ${14+t*t*24}`,'#6a7a50',2.5)+(bloom?leaf(50+t*44,14+t*t*24,13,t*40,3,c):''));
+else if(n=='Edelweiss')s=many(7,(j,t)=>leaf(50,96,26,t*75,3.5,'#a8b89a'))+[[30,60],[52,44],[72,62]].map(([x,y])=>stem(x,y,'#a8b89a')+many(9,j=>leaf(x,y,13,j*40,3,c))+many(5,j=>E(x+Math.sin(j*1.3)*3,y-Math.cos(j*1.3)*3,2,2,'#e8d860'))).join('');
+else if(is('Moss campion,Purple saxifrage,Glacier buttercup,Snow-in-summer'))s=E(50,90,36,13,n=='Snow-in-summer'?'#b8c8b8':D)+E(50,83,26,11,G)+many(n=='Glacier buttercup'?5:13,j=>fl(20+j*23%62,73+j*13%20,n=='Glacier buttercup'?8:4.5));
+else if(n=='Lady’s slipper'||S===5&&!is('Frangipani,Ghost orchid'))s=[-55,-25,30,60].map(a=>leaf(50,96,34,a,5,G)).join('')+stem(54,34)+[[42,38],[60,58]].map(([x,y])=>many(3,j=>leaf(x,y,14,j*120,3.5,n=='Bee orchid'?c:'#8a5a30'))+E(x,y+7,6,8,n=='Bee orchid'?'#6a3320':c)+E(x,y+5,3,2,'#e8c13c')).join('');
+else if(n=='Ghost orchid')s=L('M70 4Q62 50 74 96',W,13)+L('M66 56Q30 50 24 80M68 62Q40 72 46 94M68 56Q90 70 84 88M64 50Q44 30 30 40','#8aa870',3)+(bloom?E(36,40,6,9,c)+L('M36 46q-18 4 -14 24M36 46q18 4 12 24M36 36l-16 -12M36 36l14 -14M36 36v-18',c,2.5):'');
+else if(is('Jade vine,Flame lily,Devil’s claw'))s=n=='Devil’s claw'?L('M50 94Q24 82 4 92M50 94Q74 80 96 90M50 94Q52 76 30 72',W)+many(12,j=>E(9+j*7.5,86+j%3*4,6,3.5,G,j*40))+fl(30,70,9)+fl(68,80,9):L('M8 14Q50 2 92 16',W,5)+L('M20 96Q6 50 30 12M78 96Q96 50 68 12',G)+many(10,j=>leaf(j%2?82:18,24+j*7,13,j%2?60:-60,5,G))+(n=='Jade vine'?[36,54,70].map((x,k)=>L(`M${x} 10v${54+k%2*14}`,G)+many(14+k%2*4,j=>leaf(x+(j%2?3:-3),18+j*3.6,11,j%2?140:-140,2.6,c))).join(''):[[36,26],[62,40],[48,62]].map(([x,y])=>many(6,j=>leaf(x,y,14,j*60,2.5,j%2?c:'#f8c81e'))).join(''));
+else if(is('Rhododendron,King protea,Waratah,Desert rose,Frangipani')){const fat=n=='Desert rose'||n=='Frangipani';s=(n=='Desert rose'?E(50,87,17,11,'#a89078'):'')+L('M50 96V70M50 80Q30 70 26 46M50 76Q70 66 76 44M50 72V30',fat?'#a89078':W,fat?7:4)+[[26,48],[50,34],[76,46],[38,66],[64,64]].map(([x,y])=>many(6,j=>leaf(x,y,16,j*60+30,4.5,n=='King protea'?'#5a7a58':D))).join('')+fl(26,42,10)+fl(51,28,n=='King protea'?18:10)+fl(77,40,10)}
+else if(is('Bird of paradise,Kangaroo paw,Yellow flag iris'))s=many(7,(j,t)=>leaf(50,96,n=='Bird of paradise'?54:58,t*38,n=='Bird of paradise'?7:2.8,j%2?G:D))+(n=='Kangaroo paw'?[30,52,72].map((x,k)=>stem(x,20+k*7,'#a8402a')+many(6,j=>leaf(x,20+k*7+j,11,-60+j*24,2,c))).join(''):stem(38,28)+stem(66,42)+fl(38,26,13)+fl(66,40,11));
+else if(is('Aloe'))s=many(9,(j,t)=>leaf(50,96,42,t*80,5,'#6f9a6a'))+spike(50,14,34)+spike(68,28,24);
+else if(is('Lavender'))s=many(30,j=>leaf(22+j*19%56,96,18+j%4*3,(j%7-3)*14,1.4,'#8fa890'))+many(11,(j,t)=>spike(50+t*36,30+t*t*22,22));
+else if(is('Foxglove,Giant lobelia'))s=many(8,(j,t)=>leaf(50,96,n=='Foxglove'?32:40,t*88,n=='Foxglove'?8:4,j%2?G:D))+(n=='Foxglove'?stem(50,14)+many(11,j=>fl(50+(j%2?7:-4),22+j*5.5,4+j*.25)):F('M36 84Q50 -12 64 84Z','#7a9a70')+many(24,j=>E(40+j*7%21,28+j*2.2,1.8,2.6,c)));
+else if(is('Texas bluebonnet,Sturt’s desert pea'))s=[20,42,62,80].map((x,j)=>many(5,(k,t)=>leaf(x,88-j%2*8,13,t*95,2.8,G))).join('')+[30,50,70].map((x,j)=>n=='Texas bluebonnet'?spike(x,34+j%2*10,38)+E(x,34+j%2*10,2,3,'#fff'):stem(x,58)+many(5,(k,t)=>leaf(x+t*7,60,17,t*25,3,c))+E(x,60,3,3,'#2a1010')).join('');
+else if(is('Bluebell,Snowdrop,Snake’s head fritillary,Grape hyacinth,Wild tulip,Wild daffodil,Harebell,Ramsons')){const wide=n=='Ramsons'||n=='Wild tulip';s=many(6,(j,t)=>leaf(50,96,wide?38:48,t*(wide?55:32),wide?7:2,j%2?G:'#5f9a5a'))+(n=='Bluebell'?L('M50 96Q46 30 76 26',G)+many(6,j=>fl(50+j*5.5,48-j*5+j*j*.4,5.5)):n=='Grape hyacinth'?[34,52,70].map((x,j)=>spike(x,36+j%2*12,30)).join(''):n=='Ramsons'?[30,54,74].map((x,j)=>stem(x,40+j%2*10)+many(9,k=>leaf(x,40+j%2*10,9,k*40,1.5,c))).join(''):[34,58,74].map((x,j)=>stem(x,36+j*9-(j%2)*14)+fl(x,38+j*9-(j%2)*14,n=='Snowdrop'?7:10)).join(''))}
+else if(is('Sunflower'))s=stem(50,28,G,4)+[[78,-70],[68,75],[56,-80],[46,70]].map(([y,a])=>leaf(50,y,28,a,10,G)).join('')+fl(50,26,18);
+else if(is('Primrose,Arctic poppy,Spring gentian,Himalayan blue poppy,Alpine pasqueflower,Snow lotus,Common poppy,Californian poppy')){const fine=is('Californian poppy,Alpine pasqueflower,Common poppy,Arctic poppy');s=many(fine?26:9,(j,t)=>leaf(50,96,fine?16+j%5*5:30,t*85,fine?1.2:7,n=='Snow lotus'?'#d8e0b8':fine?'#6f9a80':D))+(n=='Primrose'?many(9,j=>fl(28+j*17%46,62+j*11%20,7)):n=='Snow lotus'?many(8,(j,t)=>leaf(50,86,36,t*55,9,'#e4e8c4'))+fl(50,60,14):[[30,48],[54,28],[73,56]].map(([x,y])=>stem(x,y)+fl(x,y,n=='Spring gentian'?8:11)).join(''))}
+else s=many(3,(j,t)=>L(`M50 96Q${50+t*8} 66 ${50+t*28} ${36+Math.abs(t)*12}`,G)+fl(50+t*28,34+Math.abs(t)*12,9)+fl(50+t*14+9,58,6))+many(14,j=>leaf(50+(j%2?1:-1)*(j%5*4),92-j*3,is('Cornflower,Black-eyed Susan,Purple coneflower')?20:13,j%2?65:-65,is('Red clover,Meadow buttercup')?5.5:2.6,j%3?G:D));
+const z=.3+.7*Math.min(1,g);
+return `<svg viewBox="0 0 100 110" overflow="visible" role="img" aria-label="${rare?'Rare ':''}${n}">`+E(50,98,30,6,pot)+E(50,96,24,4,'#7a5a40')+`<g transform="translate(50 96) scale(${z}) translate(-50 -96)">${s}</g>`+(rare&&g>.5?'<g fill="#f0b400" font-size="13"><text x="2" y="18">✦</text><text x="86" y="14">✦</text><text x="90" y="66">✦</text></g>':'')+'</svg>'}
